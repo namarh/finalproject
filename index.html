@@ -1,0 +1,1301 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#071518"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>مشروع الوحدة الثالثة: الساعة الرملية</title>
+<meta name="claude:search" content="عرض تفاعلي يشرح مشروع الوحدة الثالثة: رسم نمط الساعة الرملية بالنجوم بلغة بايثون باستخدام دالة وحلقات for، للصف الثاني المتوسط بتصميم سبورة داكنة. يجرب الطالب الهرم المشير للأسفل والأعلى خطوة خطوة، مع جدول للمسافات والنجوم وصياد أخطاء وقائمة تحقق وتعليق صوتي. Python hourglass star pattern project deck.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=JetBrains+Mono:wght@400;700&family=Reem+Kufi:wght@500;700&display=swap">
+<style>
+/* ===========================================
+   DESIGN PLAN (single committed look: classroom chalkboard + graph paper)
+   Layout: fixed 1920×1080 stage, RTL text; code panels always LTR on the left,
+   explanation/activities on the right. Colors carry meaning:
+   amber = condition, green = True path, coral = False path.
+   =========================================== */
+:root {
+    --board: #0f2429;          /* chalkboard slate */
+    --board-2: #15323a;        /* raised surface */
+    --panel: #091a1e;          /* code editor */
+    --chalk: #eef2ea;          /* main text */
+    --chalk-dim: #9fb7b2;      /* secondary text */
+    --grid: rgba(238, 242, 234, 0.055);
+    --rule: rgba(238, 242, 234, 0.14);
+    --cond: #f3b23a;           /* condition / keywords */
+    --true: #5ad19a;           /* صواب */
+    --false: #ff7b6b;          /* خطأ */
+    --fn: #8cc8ff;             /* built-in functions */
+    --str: #c6e48b;            /* strings */
+    --num: #f7a072;            /* numbers */
+
+    --font-display: 'Reem Kufi', 'IBM Plex Sans Arabic', 'Segoe UI', sans-serif;
+    --font-body: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+    --font-code: 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
+
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --stage-bg: #071518;
+    --slide-bg: var(--board);
+    color-scheme: dark;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================
+   FIXED 16:9 STAGE — viewport-base.css (full)
+   =========================================== */
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-viewport { position: fixed; inset: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; background: var(--slide-bg, #fff); }
+.slide { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden; display: block; visibility: hidden; opacity: 0; pointer-events: none; background: var(--slide-bg, #fff); }
+.slide.active, .slide.visible { visibility: visible; opacity: 1; pointer-events: auto; z-index: 1; }
+img, video, canvas, svg { max-width: 100%; max-height: 100%; }
+.deck-controls { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 1000; }
+@media print {
+    html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+    .deck-viewport { position: static; overflow: visible; background: #fff; }
+    .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+    .slide { position: relative; display: block !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important; width: 1920px; height: 1080px; break-after: page; page-break-after: always; }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+    .deck-controls { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+}
+
+/* ===========================================
+   BASE TYPE + SLIDE FRAME
+   =========================================== */
+body { font-family: var(--font-body); color: var(--chalk); background: var(--stage-bg); }
+.slide {
+    direction: rtl;
+    color: var(--chalk);
+    background-color: var(--board);
+    background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+        radial-gradient(ellipse at 85% 0%, rgba(243,178,58,0.07), transparent 55%),
+        radial-gradient(ellipse at 0% 100%, rgba(90,209,154,0.06), transparent 50%);
+    background-size: 48px 48px, 48px 48px, 100% 100%, 100% 100%;
+    font-size: 34px;
+    line-height: 1.6;
+    transition: opacity .45s ease;
+}
+.frame { position: absolute; inset: 0; padding: 64px 96px 120px; display: flex; flex-direction: column; gap: 36px; }
+
+.head { display: flex; flex-direction: column; gap: 10px; }
+.eyebrow { display: flex; align-items: center; gap: 20px; font-size: 25px; color: var(--chalk-dim); letter-spacing: .02em; }
+.chip {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 4px 20px; border-radius: 999px;
+    border: 1.5px solid var(--cond); color: var(--cond);
+    font-size: 23px; font-weight: 500;
+}
+.chip.g { border-color: var(--true); color: var(--true); }
+.chip.r { border-color: var(--false); color: var(--false); }
+h1, h2 { font-family: var(--font-display); font-weight: 700; text-wrap: balance; line-height: 1.25; }
+h2 { font-size: 70px; }
+h3 { font-family: var(--font-display); font-weight: 500; font-size: 40px; line-height: 1.3; }
+.lead { font-size: 34px; color: var(--chalk-dim); max-width: 1400px; }
+.muted { color: var(--chalk-dim); }
+.k { color: var(--cond); font-family: var(--font-code); direction: ltr; unicode-bidi: isolate; }
+.t { color: var(--true); } .f { color: var(--false); } .c { color: var(--cond); }
+code.il { font-family: var(--font-code); direction: ltr; unicode-bidi: isolate; background: rgba(238,242,234,.08); padding: 0 10px; border-radius: 6px; font-size: .9em; }
+
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; flex: 1; min-height: 0; }
+.cols.w6040 { grid-template-columns: 1.05fr .95fr; }
+.col { display: flex; flex-direction: column; gap: 28px; min-width: 0; min-height: 0; }
+.col.center { justify-content: center; }
+
+/* ===========================================
+   CODE EDITOR + TERMINAL
+   Code is always LTR; Arabic strings are isolated RTL runs.
+   =========================================== */
+.editor { background: var(--panel); border: 1.5px solid var(--rule); border-radius: 14px; overflow: hidden; direction: ltr; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+.editor .bar { display: flex; align-items: center; gap: 12px; padding: 12px 22px; border-bottom: 1px solid var(--rule); font-family: var(--font-code); font-size: 21px; color: var(--chalk-dim); }
+.editor .bar i { width: 13px; height: 13px; border-radius: 50%; background: var(--rule); display: block; }
+.editor .bar span { margin-left: 10px; }
+.editor .bar b { margin-left: auto; font-weight: 400; font-family: var(--font-body); direction: rtl; }
+pre.code { font-family: var(--font-code); font-size: 33px; line-height: 1.62; padding: 20px 0; white-space: pre; overflow-x: auto; color: var(--chalk); tab-size: 4; }
+pre.code.sm { font-size: 29px; }
+pre.code.xs { font-size: 26px; }
+.ln { display: block; padding: 0 28px 0 0; transition: background .3s; border-left: 5px solid transparent; }
+.ln .no { display: inline-block; width: 64px; text-align: right; padding-right: 22px; color: rgba(159,183,178,.45); user-select: none; }
+.ln.hot { background: rgba(90,209,154,.13); border-left-color: var(--true); }
+.ln.skip { opacity: .38; }
+.ln.bug { background: rgba(255,123,107,.16); border-left-color: var(--false); }
+.ind { display: inline-block; position: relative; white-space: pre; }
+.ind::before { content: ""; position: absolute; left: 2px; top: 8%; bottom: 8%; border-left: 2px dotted rgba(243,178,58,.45); }
+.tk-kw { color: var(--cond); font-weight: 700; }
+.tk-fn { color: var(--fn); }
+.tk-str { color: var(--str); }
+.tk-str.ar, .ar-ph { unicode-bidi: isolate; direction: rtl; font-family: var(--font-body); font-weight: 500; }
+.ar-ph { color: var(--chalk-dim); }
+.tk-num { color: var(--num); }
+.tk-op { color: #e8b8ff; }
+
+.term { background: #050f11; border: 1.5px dashed var(--rule); border-radius: 14px; padding: 18px 28px; min-height: 120px; font-family: var(--font-body); font-size: 31px; position: relative; }
+.term::before { content: "الناتج"; position: absolute; top: -18px; right: 24px; background: var(--board); padding: 0 12px; font-size: 21px; color: var(--chalk-dim); }
+.term .wait { color: var(--chalk-dim); font-size: 26px; }
+.term .o { display: block; opacity: 0; transform: translateY(8px); transition: all .4s var(--ease); }
+.term .o.err { direction: ltr; text-align: left; font-family: var(--font-code); color: var(--false); font-size: 25px; }
+.term .o.in { color: var(--chalk-dim); }
+.term .o.in b { color: var(--fn); font-weight: 400; font-family: var(--font-code); }
+.term.ran .o { opacity: 1; transform: none; }
+.term.ran .wait { display: none; }
+
+/* ===========================================
+   BUTTONS, QUIZ, FEEDBACK
+   =========================================== */
+.btn { font-family: var(--font-body); font-size: 28px; font-weight: 700; color: var(--board); background: var(--true); border: 0; border-radius: 12px; padding: 10px 34px; cursor: pointer; display: inline-flex; align-items: center; gap: 12px; transition: transform .2s var(--ease), filter .2s; }
+.btn:hover { filter: brightness(1.08); transform: translateY(-2px); }
+.btn:focus-visible, .opt:focus-visible, input:focus-visible, .ln:focus-visible { outline: 3px solid var(--cond); outline-offset: 3px; }
+.btn.ghost { background: transparent; color: var(--chalk); border: 1.5px solid var(--rule); font-weight: 500; }
+.btn.amber { background: var(--cond); }
+.row { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+
+.quiz { display: flex; flex-direction: column; gap: 18px; }
+.quiz .q { font-weight: 700; font-size: 34px; }
+.opts { display: grid; gap: 14px; }
+.opts.two { grid-template-columns: 1fr 1fr; }
+.opts.three { grid-template-columns: repeat(3, 1fr); }
+.opt { font-family: var(--font-body); font-size: 29px; text-align: right; color: var(--chalk); background: var(--board-2); border: 1.5px solid var(--rule); border-radius: 12px; padding: 14px 24px; cursor: pointer; transition: all .25s var(--ease); line-height: 1.45; }
+.opt:hover:not(:disabled) { border-color: var(--cond); transform: translateX(-4px); }
+.opt.right { border-color: var(--true); background: rgba(90,209,154,.16); }
+.opt.wrong { border-color: var(--false); background: rgba(255,123,107,.12); opacity: .7; text-decoration: line-through; text-decoration-color: var(--false); }
+.opt:disabled { cursor: default; }
+.fb { font-size: 28px; line-height: 1.55; min-height: 44px; padding-right: 20px; border-right: 5px solid transparent; transition: all .3s; }
+.fb.ok { border-right-color: var(--true); }
+.fb.no { border-right-color: var(--false); }
+.fb strong.ok { color: var(--true); } .fb strong.no { color: var(--false); }
+.shake { animation: shake .4s; }
+@keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+
+.check { display: flex; flex-direction: column; gap: 16px; }
+.check .row input { font-family: var(--font-code); font-size: 34px; width: 260px; padding: 8px 20px; background: var(--panel); color: var(--chalk); border: 1.5px solid var(--rule); border-radius: 12px; direction: ltr; text-align: center; }
+
+/* Cards used by type/rule grids */
+.card { background: var(--board-2); border: 1.5px solid var(--rule); border-radius: 18px; padding: 28px 32px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.card .editor { box-shadow: none; }
+.card p { font-size: 29px; color: var(--chalk-dim); line-height: 1.5; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; flex: 1; min-height: 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; counter-reset: s; }
+.step { border-top: 4px solid var(--cond); padding-top: 18px; display: flex; flex-direction: column; gap: 6px; }
+.step b { font-family: var(--font-display); font-size: 40px; }
+.step b::before { counter-increment: s; content: counter(s) " · "; color: var(--cond); font-family: var(--font-code); font-size: 30px; }
+.step span { font-size: 27px; color: var(--chalk-dim); line-height: 1.5; }
+
+.list { list-style: none; display: flex; flex-direction: column; gap: 22px; }
+.list li { display: flex; gap: 22px; align-items: baseline; }
+.list li::before { content: ""; flex: none; width: 16px; height: 16px; transform: rotate(45deg) translateY(-4px); background: var(--cond); }
+.list.tf li.t-row::before { background: var(--true); }
+.list.tf li.f-row::before { background: var(--false); }
+
+table.ops { width: 100%; border-collapse: collapse; font-size: 30px; }
+table.ops th { text-align: right; font-weight: 500; color: var(--chalk-dim); font-size: 24px; padding: 8px 18px; border-bottom: 1.5px solid var(--rule); }
+table.ops td { padding: 11px 18px; border-bottom: 1px solid var(--grid); }
+table.ops td.m { font-family: var(--font-code); direction: ltr; text-align: right; }
+.badge { font-family: var(--font-code); font-size: 24px; padding: 2px 16px; border-radius: 8px; font-weight: 700; }
+.badge.T { color: var(--true); background: rgba(90,209,154,.14); }
+.badge.F { color: var(--false); background: rgba(255,123,107,.14); }
+
+/* Flowcharts (inline SVG) */
+svg.fc { width: 100%; height: auto; overflow: visible; }
+.fc text { fill: var(--chalk); font-family: var(--font-body); font-size: 24px; text-anchor: middle; dominant-baseline: central; }
+.fc text.code { font-family: var(--font-code); font-size: 23px; direction: ltr; }
+.fc text.lbl { font-size: 21px; font-weight: 700; }
+.fc .shape { fill: var(--board-2); stroke: var(--chalk-dim); stroke-width: 2; }
+.fc .dia { fill: rgba(243,178,58,.16); stroke: var(--cond); stroke-width: 2.5; }
+.fc .io { fill: rgba(140,200,255,.12); stroke: var(--fn); stroke-width: 2; }
+.fc .proc { fill: rgba(247,160,114,.14); stroke: var(--num); stroke-width: 2; }
+.fc .wire { fill: none; stroke: var(--chalk-dim); stroke-width: 2.5; }
+.fc .yes .wire, .fc .yes .lbl { stroke: var(--true); fill: var(--true); }
+.fc .no .wire, .fc .no .lbl { stroke: var(--false); fill: var(--false); }
+.fc .yes .wire, .fc .no .wire { fill: none; }
+.fc .yes text.lbl, .fc .no text.lbl { stroke: none; }
+.fc .path { transition: opacity .35s; }
+.fc.pick .path.dim { opacity: .2; }
+
+/* Reveal animation on slide enter */
+.reveal { opacity: 0; transform: translateY(26px); transition: opacity .6s var(--ease), transform .6s var(--ease); }
+.slide.visible .reveal { opacity: 1; transform: none; }
+.slide.visible .reveal:nth-child(2) { transition-delay: .08s; }
+.slide.visible .reveal:nth-child(3) { transition-delay: .16s; }
+.slide.visible .reveal:nth-child(4) { transition-delay: .24s; }
+
+/* ===========================================
+   COVER
+   =========================================== */
+.cover .frame { flex-direction: row; align-items: center; gap: 60px; padding-bottom: 96px; }
+.cover .txt { flex: 1.15; display: flex; flex-direction: column; gap: 34px; }
+.cover h1 { font-size: 168px; line-height: 1.1; }
+.cover h1 em { font-style: normal; display: block; font-size: 112px; color: var(--cond); }
+.cover .by { display: flex; flex-direction: column; gap: 6px; border-right: 4px solid var(--cond); padding-right: 26px; font-size: 30px; }
+.cover .by span { color: var(--chalk-dim); font-size: 27px; }
+.cover .art { flex: 1; height: 860px; display: flex; align-items: center; justify-content: center; }
+.branch path { fill: none; stroke-width: 10; stroke-linecap: round; stroke-dasharray: 900; stroke-dashoffset: 900; }
+.slide.visible .branch path { animation: draw 1.6s var(--ease) forwards; }
+.slide.visible .branch path:nth-child(2) { animation-delay: .25s; }
+.slide.visible .branch path:nth-child(3) { animation-delay: .4s; }
+.slide.visible .branch path:nth-child(4) { animation-delay: .55s; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.branch .tag { opacity: 0; transition: opacity .6s 1.3s; }
+.slide.visible .branch .tag { opacity: 1; }
+.branch .tag text { font-family: var(--font-code); font-size: 46px; font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--board); }
+
+/* Scenario card on warm-up */
+.scenario { background: var(--board-2); border: 1.5px solid var(--rule); border-radius: 20px; padding: 36px 44px; display: flex; flex-direction: column; gap: 18px; font-size: 38px; }
+.scenario .r { display: flex; gap: 18px; align-items: baseline; }
+.scenario .r b { font-family: var(--font-display); min-width: 120px; }
+
+/* Slider (elif lab) */
+.lab { display: flex; flex-direction: column; gap: 18px; }
+.lab input[type=range] { width: 100%; accent-color: var(--cond); height: 34px; direction: ltr; }
+.lab .val { font-family: var(--font-code); font-size: 56px; color: var(--cond); direction: ltr; unicode-bidi: isolate; }
+.trace { font-size: 28px; line-height: 1.7; display: flex; flex-direction: column; gap: 6px; }
+.trace div { display: flex; gap: 14px; align-items: baseline; }
+
+/* Traffic light exit ticket */
+.lights { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.light { font-family: var(--font-body); font-size: 28px; color: var(--chalk); background: var(--board-2); border: 1.5px solid var(--rule); border-radius: 16px; padding: 22px 20px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 12px; transition: all .25s var(--ease); }
+.light i { width: 56px; height: 56px; border-radius: 50%; display: block; opacity: .55; transition: all .25s; }
+.light[data-c=g] i { background: var(--true); } .light[data-c=y] i { background: var(--cond); } .light[data-c=r] i { background: var(--false); }
+.light.on { border-color: var(--chalk); } .light.on i { opacity: 1; box-shadow: 0 0 34px currentColor; }
+.light[data-c=g].on i { color: var(--true); } .light[data-c=y].on i { color: var(--cond); } .light[data-c=r].on i { color: var(--false); }
+
+.bugs { list-style: none; display: flex; flex-direction: column; gap: 14px; font-size: 28px; }
+.bugs li { padding: 12px 22px; border-radius: 12px; background: var(--board-2); border: 1.5px dashed var(--rule); color: var(--chalk-dim); }
+.bugs li.found { border-style: solid; border-color: var(--false); color: var(--chalk); }
+
+.timer { font-family: var(--font-code); font-size: 40px; color: var(--cond); min-width: 120px; direction: ltr; }
+
+/* Editable text (E key) */
+.editing [data-ed] { outline: 2px dashed rgba(243,178,58,.6); outline-offset: 6px; }
+
+/* ===========================================
+   DECK CHROME (outside the stage)
+   =========================================== */
+.deck-controls { display: flex; align-items: center; gap: 10px; direction: rtl; background: rgba(9,26,30,.86); border: 1px solid var(--rule); border-radius: 999px; padding: 6px 10px; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px) * 0); font-family: var(--font-body); color: var(--chalk); font-size: 14px; backdrop-filter: blur(8px); }
+.deck-controls button { font-family: inherit; font-size: 14px; color: var(--chalk); background: transparent; border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.deck-controls button:hover, .deck-controls button.on { background: rgba(238,242,234,.12); }
+.deck-controls button:focus-visible { outline: 2px solid var(--cond); }
+.deck-controls .count { font-variant-numeric: tabular-nums; color: var(--chalk-dim); min-width: 56px; text-align: center; }
+.deck-controls .score { color: var(--true); padding-inline: 8px; }
+.progress { position: fixed; top: env(safe-area-inset-top, 0px); right: 0; height: 4px; background: var(--cond); z-index: 1001; transition: width .4s var(--ease); }
+.notes { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); bottom: 76px; margin-inline: auto; max-width: 760px; z-index: 1000; direction: rtl; background: rgba(9,26,30,.95); border: 1px solid var(--cond); border-radius: 14px; padding: 14px 20px; font-family: var(--font-body); font-size: 15px; line-height: 1.7; color: var(--chalk); }
+.notes b { color: var(--cond); }
+/* ---- Mobile + fullscreen ---- */
+@media (max-width: 700px) {
+    .deck-controls { flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 16px); border-radius: 18px; gap: 2px; bottom: 8px; padding: 4px 6px; }
+    .deck-controls button { font-size: 12px; padding: 5px 8px; }
+    .deck-controls .score, .deck-controls .sep { display: none; }
+}
+@media (max-height: 500px) { .deck-controls { bottom: 6px; padding: 3px 6px; } .deck-controls button { padding: 4px 9px; } }
+.rotate-tip { display: none; position: fixed; top: max(10px, env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 1002; direction: rtl;
+    align-items: center; gap: 10px; background: rgba(9,26,30,.95); border: 1px solid var(--cond); border-radius: 999px; padding: 6px 8px 6px 14px;
+    font-family: var(--font-body); font-size: 13px; color: var(--chalk); white-space: nowrap; }
+.rotate-tip button { font: inherit; color: var(--chalk-dim); background: transparent; border: 0; padding: 2px 8px; cursor: pointer; }
+@media (orientation: portrait) and (max-width: 700px) { .rotate-tip:not(.off) { display: flex; } }
+/* Focus mode (iPhone has no fullscreen API): hide the bar, slide fills the screen */
+body.focus .deck-controls, body.focus .progress, body.focus .rotate-tip, body.focus .notes { display: none !important; }
+.focus-exit { display: none; position: fixed; z-index: 1003; top: max(8px, env(safe-area-inset-top, 0px)); left: max(8px, env(safe-area-inset-left, 0px));
+    font: 16px var(--font-body); color: var(--chalk); background: rgba(9,26,30,.55); border: 1px solid var(--rule); border-radius: 999px; padding: 4px 12px; opacity: .55; cursor: pointer; }
+body.focus .focus-exit { display: block; }
+.fs-tip { position: fixed; z-index: 1004; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: min(520px, calc(100vw - 24px)); direction: rtl;
+    background: rgba(9,26,30,.96); border: 1px solid var(--cond); border-radius: 14px; padding: 10px 14px; font: 13px/1.7 var(--font-body); color: var(--chalk); }
+.fs-tip[hidden] { display: none; }
+/* Tap-to-pause badge */
+.tap-badge { position: fixed; z-index: 1005; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.9); pointer-events: none; opacity: 0;
+    direction: rtl; display: flex; align-items: center; gap: 10px; background: rgba(9,26,30,.88); border: 1px solid var(--rule); border-radius: 999px;
+    padding: 10px 22px; font: 16px var(--font-body); color: var(--chalk); transition: opacity .25s, transform .25s; }
+.tap-badge b { font-size: 22px; color: var(--cond); }
+.tap-badge.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.tap-badge.paused { top: auto; bottom: 90px; }
+.deck-controls button, .deck-controls .count { white-space: nowrap; }
+.deck-controls .sep { width: 1px; height: 18px; background: var(--rule); margin-inline: 2px; }
+.deck-controls button.playing { background: rgba(90,209,154,.18); color: var(--true); }
+.deck-controls .narr-bar { width: 64px; height: 4px; border-radius: 4px; background: rgba(238,242,234,.12); overflow: hidden; display: none; }
+.deck-controls .narr-bar.on { display: block; }
+.deck-controls .narr-bar i { display: block; height: 100%; width: 0; background: var(--true); margin-inline-start: auto; transition: width .2s linear; }
+</style>
+
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage" aria-live="polite">
+
+<style>
+/* ---- Lesson 4 additions ---- */
+.list li { display: block; position: relative; padding-inline-start: 40px; }
+.list li::before { position: absolute; inset-inline-start: 2px; top: .62em; }
+.nestbox { display: flex; flex-direction: column; gap: 0; font-size: 30px; }
+.nb { border: 2px solid var(--cond); border-radius: 18px; padding: 18px 26px 22px; background: rgba(243,178,58,.06); display: flex; flex-direction: column; gap: 14px; }
+.nb .nb { border-color: var(--true); background: rgba(90,209,154,.07); }
+.nb .nb .nb { border-color: var(--fn); background: rgba(140,200,255,.07); }
+.nb > b { font-family: var(--font-display); font-size: 30px; }
+.nb > span { color: var(--chalk-dim); font-size: 26px; }
+
+.toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.tg { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--board-2); border: 1.5px solid var(--rule); border-radius: 14px; padding: 12px 20px; font-size: 27px; cursor: pointer; font-family: var(--font-body); color: var(--chalk); }
+.tg .sw { font-family: var(--font-code); font-weight: 700; font-size: 23px; padding: 2px 14px; border-radius: 8px; }
+.tg[aria-pressed=true] .sw { color: var(--true); background: rgba(90,209,154,.16); }
+.tg[aria-pressed=false] .sw { color: var(--false); background: rgba(255,123,107,.14); }
+.fc .stmt { transition: opacity .3s, filter .3s; }
+.fc.run .stmt { opacity: .25; }
+.fc.run .stmt.hit { opacity: 1; filter: drop-shadow(0 0 10px rgba(90,209,154,.8)); }
+.fc.run .stmt.hit rect { stroke: var(--true); stroke-width: 4; }
+
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+.inputs { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; font-size: 28px; }
+.inputs input { font-family: var(--font-code); font-size: 32px; width: 170px; padding: 6px 16px; background: var(--panel); color: var(--chalk); border: 1.5px solid var(--rule); border-radius: 12px; direction: ltr; text-align: center; }
+.mq { display: grid; grid-template-columns: auto 1fr auto; gap: 14px 18px; align-items: center; font-size: 28px; }
+.mq .tag { font-family: var(--font-code); font-weight: 700; color: var(--board); background: var(--true); border-radius: 999px; padding: 0 18px; text-align: center; }
+.mq input { font-family: var(--font-body); font-size: 26px; padding: 6px 14px; background: var(--panel); color: var(--chalk); border: 1.5px solid var(--rule); border-radius: 12px; width: 100%; }
+.mq input.ok { border-color: var(--true); }
+.mq input.no { border-color: var(--false); }
+.mq .r { font-size: 24px; min-width: 40px; }
+
+/* ===== Loops lesson additions ===== */
+.loopart .tag { opacity: 0; transition: opacity .6s 1s; }
+.slide.visible .loopart .tag { opacity: 1; }
+.loopart .tag text { font-family: var(--font-code); font-size: 44px; font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--board); }
+.loopart .big { font-family: var(--font-code); font-size: 120px; font-weight: 700; fill: var(--cond); text-anchor: middle; dominant-baseline: central; }
+.loopart > path:nth-of-type(1) { stroke-dasharray: 1500; stroke-dashoffset: 1500; }
+.slide.visible .loopart > path:nth-of-type(1) { animation: draw 1.8s var(--ease) forwards; }
+.slide.visible .loopart { animation: spinIn 2s var(--ease); transform-origin: 50% 50%; }
+@keyframes spinIn { from { transform: rotate(-40deg); opacity: .3; } to { transform: none; opacity: 1; } }
+.cols.vidcols { grid-template-columns: 1.55fr .9fr; gap: 56px; }
+.cols.w4060 { grid-template-columns: .85fr 1.15fr; }
+.vidwrap { border-radius: 18px; overflow: hidden; border: 1.5px solid var(--rule); box-shadow: 0 24px 60px rgba(0,0,0,.4); background: #000; line-height: 0; }
+.vidwrap video { width: 100%; display: block; aspect-ratio: 16 / 9; background: #000; }
+.callout { margin-top: auto; border-right: 6px solid var(--cond); background: rgba(243,178,58,.08); padding: 18px 28px; border-radius: 10px; font-size: 29px; }
+pre.code.xxs { font-size: 21px; line-height: 1.5; }
+.cells { display: flex; flex-wrap: wrap; gap: 14px; direction: ltr; justify-content: center; min-height: 100px; align-content: flex-start; }
+.cells .cell { font-family: var(--font-code); font-size: 40px; font-weight: 700; min-width: 86px; height: 86px; padding: 0 10px; display: grid; place-items: center; border-radius: 14px; background: rgba(90,209,154,.12); border: 2px solid var(--true); color: var(--true); animation: pop .4s var(--ease) backwards; }
+.cells .cell.first { background: var(--true); color: var(--board); }
+.cells.sm .cell { font-size: 26px; min-width: 60px; height: 56px; border-radius: 10px; }
+.cells .none { font-size: 28px; color: var(--chalk-dim); direction: rtl; }
+.cells .none.err { color: var(--false); font-family: var(--font-code); direction: ltr; }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.rgsum { font-size: 30px; text-align: center; color: var(--chalk-dim); }
+.rgsum b { color: var(--cond); font-family: var(--font-code); }
+.rglab label { font-size: 28px; display: flex; justify-content: space-between; }
+.rglab .v { font-family: var(--font-code); color: var(--cond); font-size: 34px; direction: ltr; }
+.btn.sm { font-size: 23px; padding: 6px 20px; }
+.presets .btn { font-family: var(--font-code); direction: ltr; }
+.presets .muted { font-size: 24px; }
+.inputs input.wide { width: 260px; font-family: var(--font-body); direction: rtl; }
+.term.log { max-height: 360px; min-height: 200px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding-top: 26px; }
+.term.log .o { flex-shrink: 0; }
+.term .o.num { font-family: var(--font-code); direction: ltr; text-align: left; }
+.term.stream { max-height: 300px; }
+.term.stream .o { font-family: var(--font-code); line-height: 1.25; font-size: 26px; direction: ltr; text-align: left; }
+.term .o.br { color: var(--false); }
+.term .o.ok { color: var(--true); }
+.stline { display: flex; align-items: baseline; gap: 26px; }
+.stline .val { font-family: var(--font-code); font-size: 46px; color: var(--cond); direction: ltr; unicode-bidi: isolate; }
+.stline .muted { font-size: 28px; }
+.dots { display: flex; gap: 10px; direction: ltr; justify-content: flex-end; }
+.dots i { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--rule); display: block; transition: all .3s; }
+.dots i.done { background: var(--true); border-color: var(--true); }
+.dots i.cur { border-color: var(--cond); box-shadow: 0 0 0 4px rgba(243,178,58,.25); }
+.ttable { width: 100%; border-collapse: collapse; font-size: 27px; text-align: center; }
+.ttable th { font-weight: 500; color: var(--chalk-dim); border-bottom: 2px solid var(--rule); padding: 10px 6px; font-size: 24px; }
+.ttable td { padding: 9px 6px; border-bottom: 1px solid var(--rule); font-family: var(--font-code); }
+.ttable td.out { font-family: var(--font-body); color: var(--fn); }
+.ttable tr { animation: pop .35s var(--ease) backwards; }
+.ttable tr.end td { color: var(--false); font-family: var(--font-body); }
+.tri { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; flex: 1; }
+.tri .opts .opt { font-size: 24px; padding: 12px 16px; }
+.solbox { display: flex; flex-direction: column; gap: 20px; animation: pop .4s var(--ease); }
+.trace .k + .badge { margin-inline-start: 4px; }
+.opts.ltr .opt { direction: ltr; font-family: var(--font-code); text-align: center; word-spacing: 10px; }
+.term.log::before { top: 6px; }
+.term.log { padding-top: 44px; }
+.ttable td { direction: ltr; unicode-bidi: isolate; }
+.ttable td.out { direction: rtl; }
+
+/* ===== Nested loops lesson additions ===== */
+.nestart .inner { stroke-dasharray: 900; stroke-dashoffset: 900; }
+.slide.visible .nestart .inner { animation: draw 1.6s .6s var(--ease) forwards; }
+.clock { font-family: var(--font-code); font-size: 150px; font-weight: 700; display: flex; justify-content: center; gap: 6px; color: var(--chalk); letter-spacing: 2px; }
+.clock span { background: rgba(255,255,255,.04); border: 2px solid var(--rule); border-radius: 18px; padding: 0 18px; min-width: 210px; text-align: center; transition: color .2s; }
+.clock span.tick { color: var(--cond); }
+.clock span#clkS { color: var(--true); }
+.clock i { font-style: normal; color: var(--chalk-dim); }
+.clocklbl { display: flex; justify-content: center; gap: 70px; font-family: var(--font-code); font-size: 26px; color: var(--chalk-dim); }
+.clocklbl span { min-width: 210px; text-align: center; }
+.legend { display: flex; gap: 22px; font-size: 24px; }
+.legend .lg::before { content: ''; display: inline-block; width: 18px; height: 18px; border-radius: 4px; margin-inline-end: 8px; vertical-align: -2px; }
+.legend .lg.out::before { background: var(--cond); }
+.legend .lg.in::before { background: var(--true); }
+pre.code .ln.outer { box-shadow: inset -6px 0 0 var(--cond); }
+pre.code .ln.innerl { box-shadow: inset -6px 0 0 var(--true); }
+.ngrid { display: flex; flex-direction: column; gap: 14px; direction: ltr; min-height: 300px; }
+.ngrid .nrow { display: flex; align-items: center; gap: 14px; opacity: .35; transition: opacity .3s; }
+.ngrid .nrow.on { opacity: 1; }
+.ngrid .nlab { font-family: var(--font-code); font-size: 28px; color: var(--cond); width: 110px; }
+.ngrid .ncell { font-family: var(--font-code); font-size: 26px; min-width: 70px; height: 56px; border-radius: 12px; display: grid; place-items: center; border: 2px dashed var(--rule); color: var(--chalk-dim); }
+.ngrid .ncell.done { border: 2px solid var(--true); background: rgba(90,209,154,.12); color: var(--true); }
+.ngrid .ncell.cur { background: var(--true); color: var(--board); animation: pop .35s var(--ease); }
+.counters { display: flex; gap: 22px; }
+.counters > div { flex: 1; border: 1.5px solid var(--rule); border-radius: 14px; padding: 12px 18px; display: flex; flex-direction: column; gap: 4px; }
+.counters span { font-size: 22px; color: var(--chalk-dim); }
+.counters b { font-family: var(--font-code); font-size: 40px; color: var(--cond); }
+.term.cols3 { columns: 2; }
+.loopsizes { display: flex; flex-direction: column; gap: 12px; }
+.loopsizes > div { display: flex; align-items: center; gap: 20px; font-size: 27px; }
+.loopsizes b { font-family: var(--font-code); font-size: 40px; color: var(--cond); width: 90px; text-align: center; border: 2px solid var(--rule); border-radius: 12px; }
+.loopsizes > div:nth-child(2) { padding-inline-start: 40px; }
+.loopsizes > div:nth-child(3) { padding-inline-start: 80px; }
+.loopsizes > div:nth-child(3) b { color: var(--true); }
+pre.pattern { font-family: var(--font-code); font-size: 38px; line-height: 1.35; margin: 0; min-height: 330px; padding: 22px 30px; border-radius: 16px; background: #04100f; border: 1.5px solid var(--rule); color: var(--true); text-align: left; white-space: pre; overflow: hidden; }
+pre.pattern.sm { font-size: 28px; min-height: 0; padding: 14px 24px; color: var(--cond); }
+pre.pattern .prow { display: block; animation: pop .3s var(--ease) backwards; min-height: 1.35em; }
+pre.pattern .prow.empty::after { content: '↵'; color: var(--chalk-dim); font-size: .6em; }
+.presets .btn.on { background: var(--cond); color: var(--board); border-color: var(--cond); }
+.opts.five { grid-template-columns: repeat(5, 1fr); display: grid; }
+.opt.code-opt { font-family: var(--font-code); direction: ltr; text-align: left; font-size: 24px; }
+.mult { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; font-family: var(--font-code); font-size: 15px; line-height: 1.15; text-align: center; }
+.mult span { padding: 2px 0; border-radius: 4px; background: rgba(255,255,255,.04); animation: pop .3s var(--ease) backwards; }
+.mult span.d { background: rgba(243,178,58,.18); color: var(--cond); }
+pre.pattern { max-height: 560px; }
+
+
+
+/* ===== Hourglass project additions ===== */
+.hgart { font-family: var(--font-code); font-size: 64px; line-height: 1.12; font-weight: 700; margin: 0; text-align: left; align-self: center; }
+.hgart .down, .hgout .down, .gcard .down, .hgterm .o.down { color: var(--cond); }
+.hgart .up, .hgout .up, .gcard .up, .hgterm .o.up { color: var(--fn); }
+.hgart span { display: inline-block; opacity: 0; animation: hgIn .5s var(--ease) forwards; }
+.slide.visible .hgart span:nth-child(1) { animation-delay: .1s } .slide.visible .hgart span:nth-child(2) { animation-delay: .2s }
+.slide.visible .hgart span:nth-child(3) { animation-delay: .3s } .slide.visible .hgart span:nth-child(4) { animation-delay: .4s }
+.slide.visible .hgart span:nth-child(5) { animation-delay: .5s } .slide.visible .hgart span:nth-child(6) { animation-delay: .6s }
+.slide.visible .hgart span:nth-child(7) { animation-delay: .7s } .slide.visible .hgart span:nth-child(8) { animation-delay: .8s }
+.slide.visible .hgart span:nth-child(9) { animation-delay: .9s }
+@keyframes hgIn { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+.tasks { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.task { display: flex; gap: 20px; align-items: flex-start; background: rgba(243,178,58,.08); border: 2px solid rgba(243,178,58,.35); border-radius: 18px; padding: 22px 26px; }
+.task > b { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--cond); color: var(--board); font-size: 30px; display: grid; place-items: center; }
+.task div { display: flex; flex-direction: column; gap: 6px; font-size: 26px; }
+.task strong { font-size: 29px; }
+.task span { color: var(--chalk-dim); }
+.hgbox { font-family: var(--font-code); font-size: 48px; line-height: 1.15; font-weight: 700; background: rgba(0,0,0,.25); border: 1.5px solid var(--rule); border-radius: 18px; padding: 26px 40px; align-self: center; text-align: left; white-space: pre; }
+.hgbox .hr { transition: opacity .3s, color .3s; }
+.hgbox .down { color: var(--cond); } .hgbox .up { color: var(--fn); }
+.hgbox .mid { text-shadow: 0 0 18px rgba(243,178,58,.9); }
+.hgbox[data-m="down"] .up { opacity: .12; } .hgbox[data-m="up"] .down:not(.mid) { opacity: .12; }
+.hgbox.spc { font-size: 38px; }
+.hgbox.spc i { font-style: normal; color: rgba(238,242,234,.25); }
+.rowt { font-size: 22px; }
+.rowt td, .rowt th { padding: 6px 14px; text-align: center; font-family: var(--font-code); }
+.rowt th { font-family: var(--font-body); font-size: 20px; }
+.rowt tr.down td:nth-child(5) { color: var(--cond); font-weight: 700; } .rowt tr.up td:nth-child(5) { color: var(--fn); font-weight: 700; }
+.hgterm { font-size: 34px; line-height: 1.2; min-height: 420px; text-align: left; }
+.hgterm .o { white-space: pre; font-weight: 700; }
+.hgterm.big { min-height: 520px; text-align: right; }
+.hgout { font-family: var(--font-code); font-size: 32px; line-height: 1.15; font-weight: 700; margin: 14px 0 0; text-align: left; white-space: pre; }
+.tin { width: 90px; font: inherit; font-family: var(--font-code); background: transparent; color: var(--true); border: 0; border-bottom: 2px dashed var(--true); text-align: center; }
+.inputs .chk { display: flex; align-items: center; gap: 8px; font-size: 24px; }
+.inputs .chk input { width: 26px; height: 26px; }
+.gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; align-items: end; }
+.gcard { background: rgba(0,0,0,.25); border: 1.5px solid var(--rule); border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.gcard b { font-family: var(--font-code); color: var(--chalk-dim); font-size: 24px; }
+.gcard pre { margin: 0; font-family: var(--font-code); font-size: 22px; line-height: 1.1; font-weight: 700; text-align: left; }
+.checklist { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 30px; }
+.checklist label { display: flex; align-items: center; gap: 16px; font-size: 28px; background: rgba(255,255,255,.04); border: 1.5px solid var(--rule); border-radius: 14px; padding: 16px 20px; cursor: pointer; }
+.checklist input { width: 32px; height: 32px; accent-color: #5ad19a; flex: none; }
+.checklist label:has(input:checked) { border-color: var(--true); background: rgba(90,209,154,.1); }
+.seg { display: inline-flex; border: 2px solid var(--rule); border-radius: 40px; overflow: hidden; align-self: center; margin-top: 18px; }
+.seg button { font: inherit; font-size: 26px; padding: 10px 28px; background: transparent; color: var(--chalk-dim); border: 0; cursor: pointer; }
+.seg button.on { background: var(--cond); color: var(--board); font-weight: 700; }
+.hgterm .o i { font-style: normal; color: rgba(238,242,234,.22); }
+</style>
+
+<!-- ======================= 1. COVER ======================= -->
+<section class="slide cover" data-note="ابدأ بسؤال: كيف نرسم ساعة رملية بالنجوم؟ ما الشكلان اللذان تتكون منهما؟">
+  <div class="frame">
+    <div class="txt">
+      <div class="eyebrow reveal"><span class="chip">مشروع الوحدة الثالثة</span><span>الصف الثاني المتوسط</span></div>
+      <h1 class="reveal" data-ed>الساعة الرملية <em>بلغة بايثون</em></h1>
+      <p class="lead reveal" data-ed>دالة واحدة، وحلقات for، ونجوم ترسم شكلًا كاملًا.</p>
+      <div class="by reveal" data-ed>المعلم: يحيى الشمراني<span>متوسطة مكة المكرمة</span></div>
+    </div>
+    <div class="art"><pre class="hgart" id="coverArt" dir="ltr" aria-hidden="true"></pre></div>
+  </div>
+</section>
+
+<!-- ======================= 2. TASK ======================= -->
+<section class="slide" data-note="اقرأ نص المشروع من الكتاب، ثم مرّ على المطالب الأربعة.">
+  <div class="frame">
+    <div class="head reveal"><div class="eyebrow"><span class="chip">المطلوب</span><span>من كتاب الطالب</span></div><h2 data-ed>دالة بايثون تصمم نمط الساعة الرملية باستخدام النجوم</h2>
+      <p class="lead" data-ed style="font-size:29px">سيُعطى حجم نمط الساعة الرملية كمدخلات في المقطع البرمجي الرئيس. يتكون هذا النمط في الواقع من نموذجين: الأول هرم يشير للأسفل، والثاني هرم يشير للأعلى. أنشئ نمط الساعة الرملية من خلال الجمع بين هذين النموذجين.</p></div>
+    <div class="tasks reveal">
+      <div class="task"><b>1</b><div><strong>أنشئ دالة تأخذ رقمًا كإدخال ثم ترسم النمط.</strong><span>أ) استخدم حلقات for لرسم هرم يشير للأسفل.</span><span>ب) استخدم حلقات for لرسم هرم يشير للأعلى.</span></div></div>
+      <div class="task"><b>2</b><div><strong>اطلب من المستخدم إعطاء رقم صحيح</strong><span>(حجم الساعة الرملية).</span></div></div>
+      <div class="task"><b>3</b><div><strong>استدعِ الدالة لإنشاء النمط.</strong></div></div>
+      <div class="task"><b>4</b><div><strong>شغّل المقطع البرمجي</strong><span>وتحقق من صحته وعدم وجود أخطاء.</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 3. ANALYSE ======================= -->
+<section class="slide" data-note="حلّل الشكل: الهرم العلوي يشير للأسفل، والسفلي يشير للأعلى، والنجمة الوسطى تُرسم مرة واحدة.">
+  <div class="frame">
+    <div class="head reveal"><div class="eyebrow"><span class="chip">حلّل قبل أن تبرمج</span></div><h2 data-ed>الساعة الرملية = هرم للأسفل + هرم للأعلى</h2></div>
+    <div class="cols">
+      <div class="col center reveal">
+        <div class="hgbox" id="anaBox" dir="ltr"></div>
+        <div class="seg" id="anaSeg"><button class="on" data-m="all">الشكل كاملًا</button><button data-m="down">الهرم للأسفل</button><button data-m="up">الهرم للأعلى</button></div>
+      </div>
+      <div class="col center reveal">
+        <ul class="list" style="font-size:28px">
+          <li data-ed>الجزء العلوي <b style="color:var(--cond)">هرم يشير للأسفل</b>: يبدأ بأكبر عدد من النجوم وينقص.</li>
+          <li data-ed>الجزء السفلي <b style="color:var(--fn)">هرم يشير للأعلى</b>: يبدأ صغيرًا ويزيد.</li>
+          <li data-ed>النجمة الواحدة في المنتصف مشتركة، فلا نرسمها مرتين.</li>
+          <li data-ed>في كل سطر يزيد عدد النجوم أو ينقص بمقدار 2، لذلك يبقى عددها فرديًّا.</li>
+        </ul>
+        <div class="quiz">
+          <p class="q">إذا كان الحجم 5، كم نجمة في السطر الأول؟</p>
+          <div class="opts three">
+            <button class="opt" data-why="الحجم 5 لا يعني 5 نجوم؛ السطر الأول فيه 2 × 5 − 1 نجمة.">5</button>
+            <button class="opt" data-ok="1" data-why="صحيح: 2 × 5 − 1 = 9 نجوم، كما في صورة الكتاب.">9</button>
+            <button class="opt" data-why="عدد النجوم فردي دائمًا لأنه يتغير بمقدار 2، و 10 عدد زوجي.">10</button>
+          </div>
+          <p class="fb" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 4. ROW TABLE ======================= -->
+<section class="slide" data-note="كل سطر = مسافات ثم نجوم. المسافات = n − i، والنجوم = 2i − 1.">
+  <div class="frame">
+    <div class="head reveal"><div class="eyebrow"><span class="chip">النمط في جدول</span></div><h2 data-ed>كل سطر = مسافات + نجوم</h2></div>
+    <div class="cols">
+      <div class="col center reveal">
+        <div class="inputs"><label for="tbN">الحجم n =</label><input id="tbN" type="number" value="5" min="1" max="7"><button class="btn" id="tbRun">اعرض</button></div>
+        <table class="ttable rowt" id="rowT"></table>
+      </div>
+      <div class="col center reveal">
+        <div class="hgbox spc" id="tbBox" dir="ltr"></div>
+        <div class="callout" data-ed style="font-size:26px">القاعدة: في السطر رقم <span class="k">i</span> نطبع <span class="k">n − i</span> مسافة، ثم <span class="k">2 × i − 1</span> نجمة. النقاط الرمادية تمثّل المسافات.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 5. DOWN PYRAMID ======================= -->
+<section class="slide" data-note="الخطوة 1-أ: range(n, 0, -1) تعدّ تنازليًّا من n إلى 1. حلقة للمسافات وحلقة للنجوم.">
+  <div class="frame">
+    <div class="head reveal"><div class="eyebrow"><span class="chip">الخطوة 1 · أ</span><span>حلقات for</span></div><h2 data-ed>الهرم المشير للأسفل</h2></div>
+    <div class="cols">
+      <div class="col center reveal">
+        <div class="editor"><div class="bar"><i></i><i></i><i></i><span>down.py</span></div><pre class="code sm" id="dnCode" data-dyn></pre></div>
+        <div class="inputs"><label for="dnN">n =</label><input id="dnN" type="number" value="5" min="1" max="7"><button class="btn" id="dnRun">▶ شغّل خطوة خطوة</button></div>
+        <p class="rgsum" id="dnMsg"></p>
+      </div>
+      <div class="col center reveal"><div class="term ran hgterm" id="tDn" dir="ltr"><span class="wait">اضغط «شغّل».</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 6. UP PYRAMID ======================= -->
+<section class="slide" data-note="الخطوة 1-ب: نبدأ من 2 حتى لا نكرر النجمة الوسطى، وننتهي عند n.">
+  <div class="frame">
+    <div class="head reveal"><div class="eyebrow"><span class="chip">الخطوة 1 · ب</span><span>حلقات for</span></div><h2 data-ed>الهرم المشير للأعلى</h2></div>
+    <div class="cols">
+      <div class="col center reveal">
+        <div class="editor"><div class="bar"><i></i><i></i><i></i><span>up.py</span></div><pre class="code sm" id="upCode" data-dyn></pre></div>
+        <div class="inputs"><label for="upN">n =</label><input id="upN" type="number" value="5" min="1" max="7"><label class="chk"><input type="checkbox" id="upFrom1"> ابدأ من 1</label><button class="btn" id="upRun">▶ شغّل خطوة خطوة</button></div>
+        <p class="rgsum" id="upMsg"></p>
+      </div>
+      <div class="col center reveal"><div class="term ran hgterm" id="tUp" dir="ltr"><span class="wait">اضغط «شغّل».</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 7. FUNCTION ======================= -->
+<section class="slide" data-note="الخطوة 1 كاملة: نضع الهرمين داخل دالة واحدة لها معامل n.">
+  <div class="frame">
+    <div class="head reveal"><div class="eyebrow"><span class="chip">الخطوة 1</span><span>def</span></div><h2 data-ed>نجمع الهرمين في دالة واحدة</h2></div>
+    <div class="cols">
+      <div class="col center reveal">
+        <div class="editor"><div class="bar"><i></i><i></i><i></i><span>hourglass.py</span></div><pre class="code xs" id="fnCode">def hourglass(n):
+    # أ) هرم يشير للأسفل
+    for i in range(n, 0, -1):
+        for j in range(n - i):
+            print(" ", end="")
+        for k in range(2 * i - 1):
+            print("*", end="")
+        print()
+    # ب) هرم يشير للأعلى
+    for i in range(2, n + 1):
+        for j in range(n - i):
+            print(" ", end="")
+        for k in range(2 * i - 1):
+            print("*", end="")
+        print()</pre></div>
+      </div>
+      <div class="col center reveal">
+        <ul class="list" style="font-size:27px">
+          <li data-ed><span class="k">n</span> معامل الدالة: حجم الساعة الرملية.</li>
+          <li data-ed>الحلقة الخارجية تمر على الأسطر، والحلقتان الداخليتان تطبعان المسافات ثم النجوم.</li>
+          <li data-ed><span class="k">end=""</span> تُبقي الطباعة في نفس السطر، و <span class="k">print()</span> تنقلنا لسطر جديد.</li>
+          <li data-ed>تعريف الدالة وحده لا يرسم شيئًا؛ يجب استدعاؤها.</li>
+        </ul>
+        <div class="quiz">
+          <p class="q">ماذا يحدث لو حذفنا <code class="il">end=""</code> من طباعة النجوم؟</p>
+          <div class="opts">
+            <button class="opt" data-ok="1" data-why="بدون end=&quot;&quot; ينتقل print إلى سطر جديد بعد كل نجمة، فتظهر النجوم في عمود واحد.">تظهر كل نجمة في سطر مستقل</button>
+            <button class="opt" data-why="الشكل لن يبقى كما هو؛ end=&quot;&quot; هي التي تجمع النجوم في سطر واحد.">لا يتغير الشكل</button>
+            <button class="opt" data-why="لا يحدث خطأ؛ end معامل اختياري في print.">تظهر رسالة خطأ</button>
+          </div>
+          <p class="fb" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 8. INPUT + CALL ======================= -->
+<section class="slide" data-note="الخطوة 2 و3: نطلب رقمًا صحيحًا بـ int(input()) ثم نستدعي الدالة ونمرر له الرقم كوسيط.">
+  <div class="frame">
+    <div class="head reveal"><div class="eyebrow"><span class="chip">الخطوة 2 و 3</span><span>المقطع البرمجي الرئيس</span></div><h2 data-ed>نطلب الحجم من المستخدم ثم نستدعي الدالة</h2></div>
+    <div class="cols">
+      <div class="col center reveal">
+        <div class="editor"><pre class="code sm"># المقطع البرمجي الرئيس
+size = int(input("أدخل حجم الساعة الرملية: "))
+hourglass(size)</pre></div>
+        <ul class="list" style="font-size:26px">
+          <li data-ed><span class="k">input()</span> تقرأ ما يكتبه المستخدم كنص، و <span class="k">int()</span> تحوّله إلى رقم صحيح.</li>
+          <li data-ed><span class="k">size</span> هو الوسيط الذي يُمرَّر إلى المعامل <span class="k">n</span>.</li>
+        </ul>
+      </div>
+      <div class="col center reveal">
+        <div class="term ran hgterm big" id="tMain" dir="rtl">
+          <span class="o">أدخل حجم الساعة الرملية: <input id="mainIn" class="tin" type="number" min="1" max="9" value="5" dir="ltr"></span>
+          <pre class="hgout" id="mainOut" dir="ltr"></pre>
+        </div>
+        <div class="row"><button class="btn" id="mainRun">▶ شغّل البرنامج</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 9. TEST ======================= -->
+<section class="slide" data-note="الخطوة 4: اختبر بأحجام مختلفة: 1 و 3 و 7. ماذا يحدث مع 0؟">
+  <div class="frame">
+    <div class="head reveal"><div class="eyebrow"><span class="chip">الخطوة 4</span><span>شغّل وتحقق</span></div><h2 data-ed>اختبر البرنامج بأحجام مختلفة</h2></div>
+    <div class="gallery reveal" id="gal"></div>
+    <div class="quiz reveal" style="max-width:1300px;align-self:center">
+      <p class="q">ماذا يرسم البرنامج إذا أدخل المستخدم 1؟</p>
+      <div class="opts three">
+        <button class="opt" data-ok="1" data-why="الهرم للأسفل يرسم سطرًا فيه نجمة واحدة، والهرم للأعلى يبدأ من 2 فلا يرسم شيئًا.">نجمة واحدة</button>
+        <button class="opt" data-why="النجمة الوسطى لا تتكرر لأن الحلقة الثانية تبدأ من 2.">نجمتين فوق بعض</button>
+        <button class="opt" data-why="الحلقة الأولى range(1, 0, -1) تمر مرة واحدة على i = 1.">لا شيء</button>
+      </div>
+      <p class="fb" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 10. BUG HUNT ======================= -->
+<section class="slide" data-note="صيّاد الأخطاء: السطر 1 (نقص النقطتين)، السطر 2 (range بدون -1 لا يعدّ تنازليًّا)، السطر 13 (input بدون int).">
+  <div class="frame">
+    <div class="head reveal"><div class="eyebrow"><span class="chip r">صيّاد الأخطاء</span><span id="bugCount">وجدت 0 من 3</span></div><h2 data-ed>برنامج الساعة الرملية فيه 3 أخطاء</h2></div>
+    <div class="cols">
+      <div class="col center reveal">
+        <div class="editor"><div class="bar"><i></i><i></i><i></i><span>buggy_hourglass.py</span></div><pre class="code xxs" id="bugCode">def hourglass(n)
+    for i in range(n, 0):
+        for j in range(n - i):
+            print(" ", end="")
+        for k in range(2 * i - 1):
+            print("*", end="")
+        print()
+    for i in range(2, n + 1):
+        print(" " * (n - i), end="")
+        for k in range(2 * i - 1):
+            print("*", end="")
+        print()
+size = input("أدخل حجم الساعة الرملية: ")
+hourglass(size)</pre></div>
+      </div>
+      <div class="col center reveal">
+        <ul class="bugs" id="bugList">
+          <li data-line="1">خطأ مخفي…</li>
+          <li data-line="2">خطأ مخفي…</li>
+          <li data-line="13">خطأ مخفي…</li>
+        </ul>
+        <p class="fb" id="bugFb" aria-live="polite"></p>
+        <p class="muted" style="font-size:22px" data-ed>ملاحظة: السطر 9 ليس خطأ؛ <span class="k">" " * (n - i)</span> طريقة أقصر لطباعة المسافات، لكن المشروع يطلب حلقات for.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 11. RUBRIC ======================= -->
+<section class="slide" data-note="قائمة تحقق قبل التسليم: يضع الطالب علامة على كل بند أنجزه.">
+  <div class="frame">
+    <div class="head reveal"><div class="eyebrow"><span class="chip g">قبل التسليم</span></div><h2 data-ed>قائمة التحقق من مشروعي</h2></div>
+    <div class="checklist reveal" id="chk">
+      <label><input type="checkbox"> عرّفت دالة باستخدام <span class="k">def</span> ولها معامل للحجم.</label>
+      <label><input type="checkbox"> رسمت الهرم المشير للأسفل باستخدام حلقات <span class="k">for</span>.</label>
+      <label><input type="checkbox"> رسمت الهرم المشير للأعلى باستخدام حلقات <span class="k">for</span>.</label>
+      <label><input type="checkbox"> لم تتكرر النجمة الوسطى.</label>
+      <label><input type="checkbox"> طلبت من المستخدم رقمًا صحيحًا باستخدام <span class="k">int(input())</span>.</label>
+      <label><input type="checkbox"> استدعيت الدالة ومررت لها الحجم.</label>
+      <label><input type="checkbox"> شغّلت البرنامج بأكثر من حجم وتأكدت من عدم وجود أخطاء.</label>
+    </div>
+    <p class="rgsum reveal" id="chkMsg">أنجزت 0 من 7</p>
+  </div>
+</section>
+
+<!-- ======================= 12. SUMMARY ======================= -->
+<section class="slide" data-note="الخلاصة وبطاقة الخروج.">
+  <div class="frame">
+    <div class="head reveal"><div class="eyebrow"><span class="chip">الخلاصة</span></div><h2 data-ed>حلّل ← ارسم ← اجمع في دالة ← اطلب الحجم ← استدعِ</h2></div>
+    <div class="cols">
+      <div class="col reveal">
+        <div class="editor"><pre class="code xxs">def hourglass(n):
+    for i in range(n, 0, -1):
+        for j in range(n - i):
+            print(" ", end="")
+        for k in range(2 * i - 1):
+            print("*", end="")
+        print()
+    for i in range(2, n + 1):
+        for j in range(n - i):
+            print(" ", end="")
+        for k in range(2 * i - 1):
+            print("*", end="")
+        print()
+
+size = int(input("أدخل حجم الساعة الرملية: "))
+hourglass(size)</pre></div>
+      </div>
+      <div class="col reveal">
+        <h3>بطاقة الخروج: أين أنت الآن؟</h3>
+        <div class="lights">
+          <button class="light" data-c="g" data-msg="رائع! تحدٍّ إضافي: عدّل الدالة لترسم الساعة الرملية بحرف يختاره المستخدم بدل النجمة."><i></i>أستطيع كتابة المشروع</button>
+          <button class="light" data-c="y" data-msg="جيد. ارجع إلى شريحة الجدول، وجرّب أحجامًا مختلفة حتى تتضح القاعدة."><i></i>أحتاج تدريبًا</button>
+          <button class="light" data-c="r" data-msg="لا بأس. ابدأ بالهرم المشير للأسفل وحده، ثم أضف الهرم الثاني، واسأل معلمك."><i></i>أحتاج مساعدة</button>
+        </div>
+        <p class="fb" id="exitFb" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- Deck chrome: progress, controls, teacher notes -->
+<div class="progress" id="progress"></div>
+<div class="notes" id="notes" hidden></div>
+<nav class="deck-controls" aria-label="التنقل بين الشرائح">
+  <button id="prevBtn" aria-label="الشريحة السابقة">→ السابق</button>
+  <span class="count" id="count">1 / 12</span>
+  <button id="nextBtn" aria-label="الشريحة التالية">التالي ←</button>
+  <span class="score" id="score" title="إجابات صحيحة من المحاولة الأولى">✓ 0</span>
+  <button id="notesBtn" title="ملاحظات المعلم (N)">ملاحظات</button>
+  <span class="sep" aria-hidden="true"></span>
+  <button id="narrBtn" title="استمع لشرح هذه الشريحة بصوت المعلم (P)" aria-pressed="false">🔊 الشرح</button>
+  <button id="autoBtn" title="تشغيل الشرح والانتقال بين الشرائح تلقائياً (A)" aria-pressed="false">▶ عرض تلقائي</button>
+  <span class="narr-bar" aria-hidden="true"><i id="narrFill"></i></span>
+  <button id="fsBtn" title="ملء الشاشة (F)">⛶ ملء الشاشة</button>
+</nav>
+<div class="tap-badge" id="tapBadge" aria-live="polite"></div>
+<button class="focus-exit" id="focusExit" aria-label="إظهار الأزرار">⤢ الأزرار</button>
+<div class="fs-tip" id="fsTip" role="status" hidden>لعرض الدرس بملء الشاشة تمامًا على الآيفون: اضغط زر المشاركة ⬆︎ ثم «إضافة إلى الشاشة الرئيسية»، وافتح الدرس من أيقونته.</div>
+<div class="rotate-tip" id="rotateTip" role="status">↻ أدِر جهازك أفقيًا لعرض أوضح <button type="button" aria-label="إخفاء">✕</button></div>
+<audio id="narrAudio" preload="auto"></audio>
+
+<script>
+/* ===========================================
+   1. PYTHON HIGHLIGHTER
+   Renders every pre.code into numbered lines, shows indentation guides,
+   and isolates Arabic strings so they read right-to-left inside LTR code.
+   =========================================== */
+const esc0 = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const esc = s => esc0(s).replace(/[\u0600-\u06FF][\u0600-\u06FF \d]*[\u0600-\u06FF\d]|[\u0600-\u06FF]/g, m => `<span class="ar-ph">${m}</span>`);
+const TOKENS = /("[^"]*"|'[^']*')|(#.*$)|\b(if|elif|else|and|or|not|True|False|None|for|in|while|break|def|return|global|import)\b|\b(print|int|input|range|float|len|type)\b|\b(\d+)\b|(==|!=|>=|<=|[<>=*+\-])/g;
+function hlLine(line) {
+    const lead = line.match(/^ */)[0].length;
+    let html = '';
+    for (let i = 0; i < Math.floor(lead / 4); i++) html += '<span class="ind">    </span>';
+    html += ' '.repeat(lead % 4);
+    const body = line.slice(lead);
+    let last = 0, m;
+    TOKENS.lastIndex = 0;
+    while ((m = TOKENS.exec(body))) {
+        html += esc(body.slice(last, m.index));
+        const t = esc0(m[0]);
+        if (m[1]) html += `<span class="tk-str${/[؀-ۿ]/.test(m[1]) ? ' ar' : ''}">${t}</span>`;
+        else if (m[2]) html += `<span class="muted">${esc(m[0])}</span>`;
+        else if (m[3]) html += `<span class="tk-kw">${t}</span>`;
+        else if (m[4]) html += `<span class="tk-fn">${t}</span>`;
+        else if (m[5]) html += `<span class="tk-num">${t}</span>`;
+        else html += `<span class="tk-op">${t}</span>`;
+        last = m.index + m[0].length;
+    }
+    return html + esc(body.slice(last));
+}
+function renderCode(pre, src) {
+    const lines = src.replace(/^\n+|\s+$/g, '').split('\n');
+    pre.innerHTML = lines.map((l, i) => `<span class="ln" data-n="${i + 1}"><span class="no">${i + 1}</span>${hlLine(l) || ' '}</span>`).join('');
+}
+document.querySelectorAll('pre.code').forEach(pre => { if (!pre.hasAttribute('data-dyn')) renderCode(pre, pre.textContent); });
+
+/* ===========================================
+   2. FEEDBACK + SCORE
+   =========================================== */
+let score = 0;
+const scoreEl = document.getElementById('score');
+const addPoint = () => { score++; scoreEl.textContent = '✓ ' + score; };
+function say(fb, ok, text) {
+    fb.className = 'fb ' + (ok ? 'ok' : 'no');
+    fb.innerHTML = `<strong class="${ok ? 'ok' : 'no'}">${ok ? 'إجابة صحيحة!' : 'ليست هذه.'}</strong> ${text}`;
+}
+
+/* Multiple-choice: wrong answers stay open for retry with a targeted hint */
+document.querySelectorAll('.quiz').forEach(q => {
+    let tries = 0, done = false;
+    const fb = q.querySelector('.fb');
+    q.querySelectorAll('.opt').forEach(btn => btn.addEventListener('click', () => {
+        if (done) return;
+        tries++;
+        const ok = btn.dataset.ok === '1';
+        say(fb, ok, btn.dataset.why);
+        if (ok) {
+            done = true; btn.classList.add('right');
+            q.querySelectorAll('.opt').forEach(b => b.disabled = true);
+            if (tries === 1) addPoint();
+        } else {
+            btn.classList.add('wrong', 'shake'); btn.disabled = true;
+            setTimeout(() => btn.classList.remove('shake'), 400);
+        }
+    }));
+});
+
+/* Typed answers with specific hints for common mistakes */
+document.querySelectorAll('.check[data-expected]').forEach(c => {
+    const input = c.querySelector('input'), btn = c.querySelector('button'), fb = c.querySelector('.fb');
+    let tries = 0, done = false;
+    let hints = {}; try { hints = JSON.parse(c.dataset.hints || '{}'); } catch (e) {}
+    const go = () => {
+        if (done) return;
+        const v = input.value.trim().replace(/\s+/g, '');
+        if (!v) { fb.className = 'fb'; fb.textContent = 'اكتب إجابتك أولًا.'; return; }
+        tries++;
+        if (v === c.dataset.expected) {
+            done = true; say(fb, true, c.dataset.ok); input.style.borderColor = 'var(--true)';
+            if (tries === 1) addPoint();
+        } else {
+            say(fb, false, hints[v] || c.dataset.no); input.classList.add('shake');
+            setTimeout(() => input.classList.remove('shake'), 400);
+        }
+    };
+    btn.addEventListener('click', go);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+});
+
+/* Run buttons reveal the terminal output */
+document.querySelectorAll('.run').forEach(b => b.addEventListener('click', () => {
+    const t = document.getElementById(b.dataset.term);
+    t.classList.remove('ran');
+    t.querySelectorAll('.o').forEach((o, i) => o.style.transitionDelay = (0.15 + i * 0.35) + 's');
+    requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('ran')));
+}));
+
+/* ===========================================
+   3. HOURGLASS LABS
+   =========================================== */
+const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const onEnter = (inp, fn) => inp.addEventListener('keydown', e => { if (e.key === 'Enter') fn(); });
+function markLines(pre, hot) {
+    pre.querySelectorAll('.ln').forEach(l => { const run = hot.includes(+l.dataset.n); l.classList.toggle('hot', run); l.classList.toggle('skip', !run); });
+}
+const clampN = (inp, lo = 1, hi = 7) => { let v = parseInt(inp.value, 10); if (isNaN(v)) v = 5; v = Math.max(lo, Math.min(hi, v)); inp.value = v; return v; };
+/* rows of the hourglass: [{spaces, stars, part}] */
+function hgRows(n, upFrom = 2) {
+    const r = [];
+    for (let i = n; i >= 1; i--) r.push({ i, sp: n - i, st: 2 * i - 1, part: 'down' });
+    for (let i = upFrom; i <= n; i++) r.push({ i, sp: n - i, st: 2 * i - 1, part: 'up' });
+    return r;
+}
+const rowText = (r, dot) => (dot ? '·' : ' ').repeat(r.sp) + '*'.repeat(r.st);
+
+/* cover art */
+(() => { const el = document.getElementById('coverArt'); el.innerHTML = hgRows(5).map(r => `<span class="${r.part}">${rowText(r)}</span>`).join('\n'); })();
+
+/* ---------- ANALYSE (slide 3) ---------- */
+(() => {
+    const box = document.getElementById('anaBox');
+    const rows = hgRows(5);
+    box.innerHTML = rows.map(r => `<div class="hr ${r.part}${r.st === 1 ? ' mid' : ''}">${rowText(r)}</div>`).join('');
+    document.querySelectorAll('#anaSeg button').forEach(b => b.addEventListener('click', () => {
+        document.querySelectorAll('#anaSeg button').forEach(x => x.classList.toggle('on', x === b));
+        box.dataset.m = b.dataset.m;
+    }));
+})();
+
+/* ---------- ROW TABLE (slide 4) ---------- */
+(() => {
+    const inp = document.getElementById('tbN'), T = document.getElementById('rowT'), box = document.getElementById('tbBox');
+    const run = () => {
+        const n = clampN(inp), rows = hgRows(n);
+        T.innerHTML = '<thead><tr><th>السطر</th><th>الجزء</th><th>i</th><th>المسافات n − i</th><th>النجوم 2i − 1</th></tr></thead><tbody>' +
+            rows.map((r, k) => `<tr class="${r.part}"><td>${k + 1}</td><td>${r.part === 'down' ? 'للأسفل' : 'للأعلى'}</td><td>${r.i}</td><td>${r.sp}</td><td>${r.st}</td></tr>`).join('') + '</tbody>';
+        box.innerHTML = rows.map(r => `<div class="hr ${r.part}"><i>${'·'.repeat(r.sp)}</i>${'*'.repeat(r.st)}</div>`).join('');
+    };
+    document.getElementById('tbRun').addEventListener('click', run); onEnter(inp, run); inp.addEventListener('change', run); run();
+})();
+
+/* ---------- step-by-step pyramid labs (slides 5, 6) ---------- */
+function pyrLab(o) {
+    const pre = document.getElementById(o.code), inp = document.getElementById(o.inp), term = document.getElementById(o.term), msg = document.getElementById(o.msg);
+    let timer = null;
+    const draw = () => { renderCode(pre, o.src(o.from ? o.from() : 2)); };
+    const run = () => {
+        clearTimeout(timer); draw();
+        const n = clampN(inp), from = o.from ? o.from() : 2;
+        const rows = o.part === 'down' ? hgRows(n).filter(r => r.part === 'down') : hgRows(n, from).filter(r => r.part === 'up');
+        term.innerHTML = ''; let k = 0;
+        if (!rows.length) { term.innerHTML = '<span class="wait">(لا يُطبع شيء)</span>'; msg.textContent = ''; return; }
+        const step = () => {
+            const r = rows[k];
+            const s = document.createElement('span'); s.className = 'o ' + r.part; s.innerHTML = `<i>${'·'.repeat(r.sp)}</i>${'*'.repeat(r.st)}`; term.appendChild(s);
+            msg.innerHTML = `i = <span class="k">${r.i}</span> ← مسافات: <span class="k">${r.sp}</span> · نجوم: <span class="k">${r.st}</span>`;
+            markLines(pre, o.lines);
+            k++; if (k < rows.length) timer = setTimeout(step, 650); else setTimeout(() => { msg.innerHTML += ' · انتهت الحلقة.'; }, 300);
+        };
+        step();
+    };
+    document.getElementById(o.btn).addEventListener('click', run); onEnter(inp, run);
+    draw();
+    return { draw };
+}
+pyrLab({ code: 'dnCode', inp: 'dnN', term: 'tDn', msg: 'dnMsg', btn: 'dnRun', part: 'down', lines: [2, 3, 4, 5, 6, 7],
+    src: () => `n = 5\nfor i in range(n, 0, -1):\n    for j in range(n - i):\n        print(" ", end="")\n    for k in range(2 * i - 1):\n        print("*", end="")\n    print()` });
+(() => {
+    const cb = document.getElementById('upFrom1');
+    const lab = pyrLab({ code: 'upCode', inp: 'upN', term: 'tUp', msg: 'upMsg', btn: 'upRun', part: 'up', lines: [2, 3, 4, 5, 6, 7], from: () => cb.checked ? 1 : 2,
+        src: f => `n = 5\nfor i in range(${f}, n + 1):\n    for j in range(n - i):\n        print(" ", end="")\n    for k in range(2 * i - 1):\n        print("*", end="")\n    print()` });
+    cb.addEventListener('change', () => { lab.draw(); document.getElementById('upMsg').textContent = cb.checked ? 'لاحظ: عند البدء من 1 تُرسم النجمة الوسطى مرة ثانية عند دمج الهرمين.' : ''; });
+})();
+
+/* ---------- MAIN PROGRAM (slide 8) ---------- */
+(() => {
+    const inp = document.getElementById('mainIn'), out = document.getElementById('mainOut');
+    const run = () => { const n = clampN(inp, 1, 9); out.innerHTML = hgRows(n).map(r => `<span class="${r.part}">${rowText(r)}</span>`).join('\n'); };
+    document.getElementById('mainRun').addEventListener('click', run); onEnter(inp, run);
+})();
+
+/* ---------- GALLERY (slide 9) ---------- */
+(() => {
+    document.getElementById('gal').innerHTML = [1, 3, 5, 7].map(n => `<div class="gcard"><b>size = ${n}</b><pre dir="ltr">${hgRows(n).map(r => `<span class="${r.part}">${rowText(r)}</span>`).join('\n')}</pre></div>`).join('');
+})();
+
+/* ---------- CHECKLIST (slide 11) ---------- */
+(() => {
+    const boxes = [...document.querySelectorAll('#chk input')], msg = document.getElementById('chkMsg');
+    const upd = () => { const n = boxes.filter(b => b.checked).length; msg.textContent = n === boxes.length ? 'أنجزت كل البنود. مشروعك جاهز للتسليم!' : `أنجزت ${n} من ${boxes.length}`; };
+    boxes.forEach(b => b.addEventListener('change', upd));
+})();
+
+/* ---------- BUG HUNT (slide 10) + EXIT (slide 12) ---------- */
+(() => {
+    const pre = document.getElementById('bugCode'), fb = document.getElementById('bugFb'), count = document.getElementById('bugCount');
+    const bugs = { 1: 'السطر 1: نقصت النقطتان <code class="il">:</code> في نهاية رأس الدالة.',
+                   2: 'السطر 2: <code class="il">range(n, 0)</code> لا تعدّ تنازليًّا فلا يُرسم شيء؛ الصحيح <code class="il">range(n, 0, -1)</code>.',
+                   13: 'السطر 13: input تعيد نصًّا؛ يجب تحويله إلى رقم صحيح: <code class="il">int(input(...))</code>.' };
+    const found = new Set();
+    pre.querySelectorAll('.ln').forEach(l => {
+        l.tabIndex = 0; l.style.cursor = 'pointer';
+        const pick = () => {
+            const n = +l.dataset.n;
+            if (bugs[n]) {
+                if (found.has(n)) return;
+                found.add(n); l.classList.add('bug');
+                const li = document.querySelector(`#bugList li[data-line="${n}"]`); li.innerHTML = bugs[n]; li.classList.add('found');
+                count.textContent = `وجدت ${found.size} من 3`;
+                say(fb, true, found.size === 3 ? 'وجدت الأخطاء الثلاثة. أحسنت!' : 'أحسنت، تابع البحث.');
+                if (found.size === 3) addPoint();
+            } else {
+                l.classList.add('shake'); setTimeout(() => l.classList.remove('shake'), 400);
+                say(fb, false, `السطر ${n} سليم. راجع: رأس الدالة، واتجاه range، ونوع المدخلات.`);
+            }
+        };
+        l.addEventListener('click', pick); l.addEventListener('keydown', e => { if (e.key === 'Enter') pick(); });
+    });
+})();
+document.querySelectorAll('.light').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.light').forEach(x => x.classList.toggle('on', x === b));
+    const fb = document.getElementById('exitFb'); fb.className = 'fb ' + (b.dataset.c === 'g' ? 'ok' : 'no'); fb.textContent = b.dataset.msg;
+}));
+
+/* ===========================================
+   9. SLIDE PRESENTATION CONTROLLER
+   RTL deck: ArrowLeft = next, ArrowRight = previous. Space / PageDown also next.
+   =========================================== */
+class SlidePresentation {
+    constructor() {
+        this.slides = [...document.querySelectorAll('.slide')];
+        this.stage = document.getElementById('deckStage');
+        this.i = 0;
+        this.notes = document.getElementById('notes');
+        this.setupStageScale();
+        this.setupNav();
+        const h = parseInt((location.hash || '').replace('#s', ''), 10);
+        this.show(isNaN(h) ? 0 : h - 1);
+    }
+    setupStageScale() {
+        const scale = () => {
+            // on phones/tablets keep the control bar below the slide instead of on top of it
+            const nav = document.querySelector('.deck-controls');
+            const small = window.innerWidth < 900 || window.innerHeight < 700;
+            const H = window.innerHeight - (small && nav && !document.body.classList.contains('focus') ? nav.offsetHeight + 16 : 0);
+            const f = Math.min(window.innerWidth / 1920, H / 1080);
+            this.stage.style.transform = `translate(${(window.innerWidth - 1920 * f) / 2}px, ${(H - 1080 * f) / 2}px) scale(${f})`;
+        };
+        scale(); window.addEventListener('resize', scale);
+    }
+    typing(e) { const t = e.target; return t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable; }
+    setupNav() {
+        document.addEventListener('keydown', e => {
+            if (this.typing(e)) return;
+            if (['ArrowLeft', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); this.show(this.i + 1); }
+            else if (['ArrowRight', 'PageUp'].includes(e.key)) { e.preventDefault(); this.show(this.i - 1); }
+            else if (e.key === 'Home') this.show(0);
+            else if (e.key === 'End') this.show(this.slides.length - 1);
+            else if (e.key === 'n' || e.key === 'N') this.toggleNotes();
+        });
+        document.getElementById('nextBtn').onclick = () => this.show(this.i + 1);
+        document.getElementById('prevBtn').onclick = () => this.show(this.i - 1);
+        document.getElementById('notesBtn').onclick = () => this.toggleNotes();
+        let x0 = null;
+        document.addEventListener('touchstart', e => {
+            x0 = e.target.closest('button, input, .ln, .editor, video, .lab') ? null : e.touches[0].clientX;
+        }, { passive: true });
+        document.addEventListener('touchend', e => {
+            if (x0 === null) return;
+            const dx = e.changedTouches[0].clientX - x0;
+            if (Math.abs(dx) > 50) this.show(this.i + (dx > 0 ? 1 : -1));
+            x0 = null;
+        });
+    }
+    toggleNotes() {
+        this.notes.hidden = !this.notes.hidden;
+        document.getElementById('notesBtn').classList.toggle('on', !this.notes.hidden);
+        this.fillNotes();
+    }
+    fillNotes() {
+        const n = this.slides[this.i].dataset.note;
+        this.notes.innerHTML = `<b>ملاحظة للمعلم:</b> ${n || '—'}`;
+    }
+    show(n) {
+        this.i = Math.max(0, Math.min(n, this.slides.length - 1));
+        this.slides.forEach((s, k) => { s.classList.toggle('active', k === this.i); s.classList.toggle('visible', k === this.i); });
+        document.getElementById('count').textContent = `${this.i + 1} / ${this.slides.length}`;
+        document.getElementById('progress').style.width = ((this.i + 1) / this.slides.length * 100) + '%';
+        if (!this.notes.hidden) this.fillNotes();
+        if (window.narr) narr.onShow(this.i);
+    }
+}
+
+/* ===========================================
+   9b. TEACHER NARRATION (voice of المعلم يحيى الشمراني)
+   🔊 plays the current slide's narration; «عرض تلقائي» plays and advances.
+   =========================================== */
+const narr = {
+    audio: document.getElementById('narrAudio'),
+    btn: document.getElementById('narrBtn'),
+    autoBtn: document.getElementById('autoBtn'),
+    bar: document.querySelector('.narr-bar'),
+    fill: document.getElementById('narrFill'),
+    mode: 'off',            // 'off' | 'on' (play per slide) | 'auto' (play + advance)
+    timer: null,
+    base: 'audio/',         // folder holding sNN.mp3; falls back to the page's own folder
+    src(i) { return this.base + 's' + String(i + 1).padStart(2, '0') + '.mp3'; },
+    async findBase() {
+        for (const b of ['audio/', '']) {
+            try { const r = await fetch(b + 's01.mp3', { method: 'HEAD' }); if (r.ok) { this.base = b; return; } } catch (e) {}
+        }
+    },
+    resumeAt: -1,           // slide whose narration was paused mid-way (-1 = none)
+    play(i, resume) {
+        clearTimeout(this.timer);
+        if (!(resume && this.resumeAt === i)) {
+            this.audio.src = this.src(i);
+            this.audio.currentTime = 0;
+        }
+        this.resumeAt = -1;
+        const p = this.audio.play();
+        if (p && p.catch) p.catch(e => { if (e && e.name === 'NotAllowedError') this.set('off'); });
+    },
+    stop() {
+        if (this.videoPhase) { const v = deck.slides[deck.i].querySelector('video'); if (v) v.pause(); }
+        const waitingForNext = !!this.timer && this.audio.ended;
+        clearTimeout(this.timer); this.timer = null;
+        this.audio.pause();
+        // remember where we stopped so the next start continues from the same spot
+        this.resumeAt = this.audio.ended ? -1 : deck.i;
+        this.skipOnResume = waitingForNext;
+    },
+    set(m) {
+        this.mode = m;
+        this.btn.classList.toggle('playing', m === 'on');
+        this.autoBtn.classList.toggle('playing', m === 'auto');
+        this.btn.setAttribute('aria-pressed', m === 'on');
+        this.autoBtn.setAttribute('aria-pressed', m === 'auto');
+        this.autoBtn.textContent = m === 'auto' ? '⏸ إيقاف العرض' : '▶ عرض تلقائي';
+        this.bar.classList.toggle('on', m !== 'off');
+        if (m === 'off') { this.stop(); return; }
+        if (this.skipOnResume && m === 'auto' && deck.i < deck.slides.length - 1) {
+            this.skipOnResume = false; deck.show(deck.i + 1); return;
+        }
+        this.skipOnResume = false;
+        const v = this.videoPhase && deck.slides[deck.i].querySelector('video');
+        if (v) { const p = v.play(); if (p && p.catch) p.catch(() => {}); return; }
+        this.play(deck.i, true);
+    },
+    onShow(i) {
+        this.videoPhase = false;
+        document.querySelectorAll('video').forEach(v => { if (!v.paused) v.pause(); });
+        if (this.mode !== 'off') this.play(i);
+        else if (i !== this.resumeAt) { this.resumeAt = -1; this.skipOnResume = false; this.fill.style.width = '0'; }
+    },
+    init() {
+        this.ready = this.findBase();
+        this.audio.addEventListener('error', () => {
+            // file missing in this folder: try the other location once
+            const alt = this.base === 'audio/' ? '' : 'audio/';
+            if (this.mode !== 'off' && !this.retried) { this.retried = true; this.base = alt; this.play(deck.i); }
+        });
+        this.audio.addEventListener('playing', () => { this.retried = false; });
+        this.btn.onclick = () => this.set(this.mode === 'on' ? 'off' : 'on');
+        this.autoBtn.onclick = () => this.set(this.mode === 'auto' ? 'off' : 'auto');
+        this.audio.addEventListener('timeupdate', () => {
+            const d = this.audio.duration || 1;
+            this.fill.style.width = (this.audio.currentTime / d * 100) + '%';
+        });
+        this.audio.addEventListener('ended', () => {
+            if (this.mode !== 'auto') return;
+            const vid = deck.slides[deck.i].querySelector('video');
+            if (vid) {
+                this.videoPhase = true; vid.currentTime = 0;
+                const p = vid.play();
+                if (p && p.catch) p.catch(() => { this.videoPhase = false; this.timer = setTimeout(() => { this.timer = null; deck.show(deck.i + 1); }, 1200); });
+                return;
+            }
+            if (deck.i >= deck.slides.length - 1) { this.set('off'); return; }
+            this.timer = setTimeout(() => { this.timer = null; deck.show(deck.i + 1); }, 1200);
+        });
+        document.addEventListener('keydown', e => {
+            if (deck.typing(e)) return;
+            if (e.key === 'p' || e.key === 'P') this.btn.click();
+            else if (e.key === 'a' || e.key === 'A') this.autoBtn.click();
+        });
+    }
+};
+window.narr = narr;
+
+/* ===========================================
+   10. INLINE EDITING (E key or the «تحرير» button)
+   Saves edited text in this browser only.
+   =========================================== */
+const editor = {
+    on: false,
+    els: [...document.querySelectorAll('[data-ed]')],
+    key: 'py-hourglass-project-edits',
+    load() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(this.key) || '{}');
+            this.els.forEach((el, i) => { if (saved[i] != null) el.innerHTML = saved[i]; });
+        } catch (e) {}
+    },
+    save() {
+        try {
+            const data = {}; this.els.forEach((el, i) => data[i] = el.innerHTML);
+            localStorage.setItem(this.key, JSON.stringify(data));
+        } catch (e) {}
+    },
+    toggle() {
+        this.on = !this.on;
+        document.body.classList.toggle('editing', this.on);
+        this.els.forEach(el => el.contentEditable = this.on ? 'true' : 'false');
+        document.getElementById('editBtn').classList.toggle('on', this.on);
+        document.getElementById('editBtn').textContent = this.on ? 'حفظ' : 'تحرير';
+        if (!this.on) this.save();
+    }
+};
+// Editing is disabled in the published version so students cannot change the slides.
+
+const deck = new SlidePresentation();
+
+/* Fullscreen button (F key) + rotate tip for phones held upright */
+(() => {
+    const btn = document.getElementById('fsBtn'), el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    const cur = () => document.fullscreenElement || document.webkitFullscreenElement;
+    const enabled = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+    if (!req || !enabled) {
+        // iPhone Safari: no fullscreen API, so use focus mode (hide the bar, enlarge the slide)
+        const tipEl = document.getElementById('fsTip'), exitBtn = document.getElementById('focusExit');
+        const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+        let tipShown = false;
+        const setFocus = on => {
+            document.body.classList.toggle('focus', on);
+            window.dispatchEvent(new Event('resize'));
+            if (on && !standalone && !tipShown) { tipShown = true; tipEl.hidden = false; setTimeout(() => { tipEl.hidden = true; }, 7000); }
+            if (!on) tipEl.hidden = true;
+        };
+        btn.onclick = () => setFocus(true);
+        exitBtn.onclick = () => setFocus(false);
+        tipEl.onclick = () => { tipEl.hidden = true; };
+        document.addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !deck.typing(e)) setFocus(!document.body.classList.contains('focus')); });
+    }
+    else {
+        const toggle = () => { try { const r = cur() ? exit.call(document) : req.call(el); if (r && r.catch) r.catch(() => {}); } catch (e) {} };
+        btn.onclick = toggle;
+        const sync = () => {
+            btn.textContent = cur() ? '⤡ إنهاء ملء الشاشة' : '⛶ ملء الشاشة';
+            if (cur() && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+            window.dispatchEvent(new Event('resize'));
+        };
+        document.addEventListener('fullscreenchange', sync); document.addEventListener('webkitfullscreenchange', sync);
+        document.addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !deck.typing(e)) toggle(); });
+    }
+    const tip = document.getElementById('rotateTip');
+    tip.querySelector('button').onclick = () => tip.classList.add('off');
+    window.dispatchEvent(new Event('resize'));
+})();
+narr.init();
+
+/* Tap anywhere on the slide (not on a control) to pause the narration; tap again to continue from the same spot */
+(() => {
+    const badge = document.getElementById('tapBadge');
+    let pausedMode = null, hideT = null;
+    const IGNORE = 'button, input, select, textarea, a, label, #bugCode .ln, .opt, .light, .tg, .deck-controls, .notes, .focus-exit, .fs-tip, .rotate-tip, .check, input[type=range], svg.fc, .mq, video';
+    const flash = (html, stay) => {
+        clearTimeout(hideT);
+        badge.innerHTML = html; badge.classList.toggle('paused', !!stay); badge.classList.add('show');
+        hideT = setTimeout(() => badge.classList.remove('show'), stay ? 3000 : 900);
+    };
+    // any manual use of the narration buttons cancels a tap-pause
+    ['narrBtn', 'autoBtn'].forEach(id => document.getElementById(id).addEventListener('click', () => { pausedMode = null; badge.classList.remove('show'); }));
+    document.addEventListener('click', e => {
+        if (e.target.closest(IGNORE) || window.getSelection().toString()) return;
+        if (narr.mode !== 'off') {
+            pausedMode = narr.mode; narr.set('off');
+            flash('<b>⏸</b> متوقف مؤقتًا · اضغط على الشاشة للمتابعة', true);
+        } else if (pausedMode) {
+            const m = pausedMode; pausedMode = null; narr.set(m);
+            flash('<b>▶</b> متابعة');
+        }
+    });
+})();
+</script>
+
+</body></html>
